@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+    />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Document</title>
+  </head>
+  <body>
+    <h4>Test debounce</h4>
+
+    <input id="input" type="text" />
+    <button id="button">button</button>
+
+    <button onclick="counter(this)">Closure</button>
+    <button onclick="counter2(this)">Closure2</button>
+
+    <div style="height: 3000px"></div>
+    <script>
+      function search(query) {
+        console.log("Запрос на сервер:", query);
+      }
+
+      function debounce(fn, delay) {
+        let timeoutId;
+        return function (...args) {
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(() => {
+            fn.apply(this, args);
+          }, delay);
+        };
+      }
+
+      function throttleScroll(scroll) {
+        console.log(scroll, Date.now());
+      }
+
+      function throttle(fn, interval) {
+        let lastCall = 0;
+
+        return function (...args) {
+          const now = Date.now();
+
+          if (now - lastCall >= interval) {
+            lastCall = now;
+            fn.apply(this, args);
+          }
+        };
+      }
+
+      function closure() {
+        let i = 0;
+        console.log("Init closure ", i);
+        return function (it) {
+          i += 1;
+          // console.log({button: it.innerText, i})
+        };
+      }
+
+      const user = {
+        name: "Roman",
+        greet() {
+          // console.log('Привет, ' + this.name);
+        },
+        greetLater() {
+          setTimeout(function () {
+            // console.log('Позже: ' + this.name);
+          }, 100);
+        },
+      };
+
+      user.greet();
+      user.greetLater();
+
+      const greet = user.greet.bind(user);
+      greet();
+
+      // const counter = closure();
+      // const counter2 = closure();
+      //
+      // const debouncedSearch = debounce(search, 300);
+      // document.getElementById('input').addEventListener('input', (e) => debouncedSearch(e.target.value));
+      //
+      // const throttledScroll = throttle(throttleScroll, 1000);
+      // window.addEventListener('scroll', throttledScroll);
+    </script>
+    <!-- <script src="liveCoding.js"></script> -->
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
