@@ -64,7 +64,15 @@ import {
   deepSumReduce,
   countItems,
   createCounter,
+  countCommentsReduce,
+  countCommentsForOf,
+  findCommentById,
+  findCommentByIdStack,
+  collectCommentIds,
+  getMaxCommentDepth,
 } from "./recursion/basic.js";
+
+import { request, test, loadSequential, loadParallel, sleep, fetchUser, withTimeout } from "./promise/promise.js";
 
 // -------------- Данные --------------
 
@@ -92,6 +100,33 @@ const orders = [
 ];
 
 const prices = { apple: 1.2, banana: 0.5, cherry: 3, mango: 2.5 };
+
+const comments = [
+  {
+    id: 1,
+    text: "Отличная статья",
+    replies: [
+      { id: 2, text: "Согласен", replies: [] },
+      {
+        id: 3,
+        text: "Не совсем",
+        replies: [{ id: 4, text: "Почему?", replies: [] }],
+      },
+    ],
+  },
+  { id: 5, text: "Спасибо", replies: [] },
+  {
+    id: 6,
+    text: "Спасибо",
+    replies: [
+      {
+        id: 7,
+        text: "Не совсем",
+        replies: [{ id: 8, text: "Почему?", replies: [] }],
+      },
+    ],
+  },
+];
 
 // -------------- arrays/unique --------------
 
@@ -193,7 +228,7 @@ const counter = createCounter(10);
 // console.log(counter.decrement());
 // console.log(counter.reset());
 
-console.log(countItems(["asd", 111, [2, 3], [4, [5, [6, 10]]]]));
+// console.log(countItems(["asd", 111, [2, 3], [4, [5, [6, 10]]]]));
 
 // -------------- reduce/structures --------------
 
@@ -227,3 +262,76 @@ console.log(countItems(["asd", 111, [2, 3], [4, [5, [6, 10]]]]));
 // console.log(reverse("hello word"));
 // console.log(deepSum([[90], 1, [2, 3], [4, [5, 6], 4, 0]]));
 // console.log(deepSumReduce([[90], 1, [2, 3], [4, [5, 6], 4, 0]]));
+// console.log(countCommentsReduce(comments));
+// console.log(countCommentsForOf(comments));
+// console.log(findCommentById(comments, 3));
+// console.log(findCommentByIdStack(comments, 8));
+// console.log(collectCommentIds(comments));
+console.log(getMaxCommentDepth(comments));
+
+// -------------- promise --------------
+
+// console.log(test());
+// console.log(loadSequential([1, 2, 3]));
+// console.log(await loadParallel([1, 2, 3, 4]));
+
+// console.log(await withTimeout(fetchUser(1), 2000));
+// console.log(await withTimeout(fetchUser(1), 900));
+
+class HttpError extends Error {
+  constructor(status, data) {
+    super(`HTTP ${status}: ${data?.message ?? ""}`);
+    this.status = status;
+    this.data = data;
+    this.name = "HttpError";
+  }
+}
+
+const button = document.getElementById("fetchButton");
+const loader = document.getElementById("loader");
+const result = document.getElementById("result");
+const input = document.getElementById("input");
+const img = document.getElementById("img-response");
+
+const requestUrl = async (url) => {
+  const response = await fetch(url);
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) throw new HttpError(response.status, data);
+  return data;
+};
+
+const handleFetchClick = async () => {
+  const id = Number(input.value);
+  if (!Number.isInteger(id) || id <= 0) {
+    result.textContent = "Enter correct id";
+    img.hidden = true;
+    return;
+  }
+
+  loader.hidden = false;
+  button.disabled = true;
+  result.textContent = "";
+  img.hidden = true;
+
+  try {
+    const product = await requestUrl(`https://dummyjson.com/products/${id}`);
+    result.textContent = product.title;
+    img.src = product.thumbnail;
+    img.hidden = false;
+    img.alt = product.title;
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) {
+      result.textContent = "No goods";
+    } else if (error instanceof HttpError) {
+      result.textContent = `Server error: ${error.status}`;
+    } else {
+      result.textContent = "No server connection";
+    }
+  } finally {
+    loader.hidden = true;
+    button.disabled = false;
+  }
+};
+
+button.addEventListener("click", handleFetchClick);
